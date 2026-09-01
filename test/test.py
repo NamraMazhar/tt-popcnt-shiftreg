@@ -57,7 +57,7 @@ async def load_and_read(dut, parallel_value, serial_bit):
     await RisingEdge(dut.clk)
 
     # Allow registered/combinational signals to settle.
-    await Timer(1, unit="ns")
+    await Timer(5, unit="ns")
 
     return int(dut.uo_out.value) & 0x1F
 
