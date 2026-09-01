@@ -1,47 +1,45 @@
-# Sample testbench for a Tiny Tapeout project
+# Testbench
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+This directory contains the Cocotb verification environment for the
+17-bit Wallace-tree POPCNT with parallel/serial input loading.
 
-## Setting up
+## Input Protocol
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
+Each 17-bit input word is loaded as follows:
 
-## How to run
+1. `ui_in[7:0]` loads bits `i0-i7`.
+2. `uio_in[7:0]` loads bits `i8-i15`.
+3. On the following clock cycle, `ui_in[0]` loads the independent bit `i16`.
+4. The Wallace-tree POPCNT result is then captured in the output register.
 
-To run the RTL simulation:
+The 5-bit population-count result is available on `uo_out[4:0]`.
 
-```sh
-make -B
-```
+## Exhaustive Verification
 
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
+The Cocotb test exhaustively verifies all possible 17-bit input words:
 
-Then run:
+    2^17 = 131072 combinations
 
-```sh
-make -B GATES=yes
-```
+Equivalently, the test applies:
 
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
+    65536 parallel 16-bit patterns x 2 values of i16
 
-```sh
-make -B FST=
-```
+For every vector, the DUT output is compared against Python's
+`bit_count()` result.
 
-This will generate `tb.vcd` instead of `tb.fst`.
+The RTL exhaustive test passes:
 
-## How to view the waveform file
+    131072 / 131072 combinations
 
-Using GTKWave
+## Running the RTL Test
 
-```sh
-gtkwave tb.fst tb.gtkw
-```
+From this directory:
 
-Using Surfer
+    make clean
+    make
 
-```sh
-surfer tb.fst
-```
+The RTL simulation uses a 3334 ps clock period, approximately 300 MHz.
+
+The ASIC physical-design timing target is separately specified as
+3.333 ns in `src/config.json`. Meeting the 300 MHz physical target must
+be confirmed using static timing analysis after implementation.

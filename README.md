@@ -1,42 +1,120 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# 17-bit Wallace-Tree POPCNT with Parallel/Serial Input Loading
 
-- [Read the documentation for project](docs/info.md)
+- [Read the project documentation](docs/info.md)
 
-## What is Tiny Tapeout?
+## Overview
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+This project implements a 17-bit population counter (POPCNT)
+using a Wallace-tree compressor architecture.
 
-To learn more and get started, visit https://tinytapeout.com.
+The design counts the number of logic-1 values in a 17-bit input word and
+produces a 5-bit binary population-count result.
 
-## Set up your Verilog project
+Because Tiny Tapeout provides 16 physical input-capable data pins, the
+17 logical input bits are loaded using a two-cycle parallel/serial scheme.
+This allows all 17 POPCNT inputs to remain independently controllable.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+## Architecture
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+The design consists of:
 
-## Enable GitHub actions to build the results page
+- 17-bit input register
+- four-state control FSM
+- combinational 17-bit Wallace-tree POPCNT
+- 5-bit registered output
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+The Wallace-tree core explicitly contains:
 
-## Resources
+- 12 `sky130_fd_sc_hd__fa_1` full adders
+- 3 `sky130_fd_sc_hd__ha_1` half adders
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+The arithmetic cells are marked with synthesis keep attributes to preserve
+the intended Wallace-tree structure.
 
-## What next?
+## Input Loading
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+### Cycle 1 - Parallel Load
+
+Sixteen input bits are loaded simultaneously:
+
+- `ui_in[7:0]` -> `i0-i7`
+- `uio_in[7:0]` -> `i8-i15`
+
+### Cycle 2 - Serial Load
+
+After the first 16 bits have been stored internally:
+
+- `ui_in[0]` -> `i16`
+
+The original `i0` value remains stored in the internal input register, so
+`i16` is independent of `i0`.
+
+### Cycle 3 - Result Capture
+
+The Wallace-tree population count is captured into the output register.
+
+The result is available on:
+
+- `uo_out[4:0]` -> 5-bit population count
+- `uo_out[7:5]` -> 0
+
+The result then remains in the HOLD state until reset.
+
+## Control Sequence
+
+After reset, the FSM progresses through:
+
+1. `LOAD_PARALLEL`
+2. `LOAD_SERIAL`
+3. `CAPTURE`
+4. `HOLD`
+
+A new transaction is started by resetting the design.
+
+## Verification
+
+The RTL design has been exhaustively verified using Cocotb over the complete
+17-bit logical input space:
+
+`2^17 = 131072 input combinations`
+
+This is equivalent to:
+
+`65536 parallel 16-bit patterns x 2 possible i16 values`
+
+Verification result:
+
+`131072 / 131072 combinations passed`
+
+## Clock Target
+
+Target clock frequency:
+
+`300 MHz`
+
+Physical-design clock constraint:
+
+`3.333 ns`
+
+The RTL Cocotb simulation uses a simulator-compatible period of `3334 ps`,
+which is approximately 300 MHz.
+
+The final achievable clock frequency is determined from post-route static
+timing analysis.
+
+## Files
+
+- `src/project.v` - Tiny Tapeout wrapper, registers, FSM, and interface
+- `src/wallace_popcnt17.v` - 17-bit Wallace-tree POPCNT core
+- `test/test.py` - exhaustive Cocotb functional verification
+- `test/sky130_cell_models.v` - RTL functional models for the explicit SKY130 adders
+- `docs/info.md` - detailed project documentation
+
+## Tiny Tapeout
+
+This project targets the Tiny Tapeout SKY130 digital ASIC flow.
+
+For more information about Tiny Tapeout, see the official Tiny Tapeout
+documentation.
