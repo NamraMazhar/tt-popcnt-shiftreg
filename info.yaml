@@ -5,7 +5,7 @@ project:
   discord:      ""
   description:  "A sequentially loaded 17-bit Wallace-tree population counter using 16-bit parallel loading and one serial input bit"
   language:     "Verilog"
-  clock_hz:     300000000
+  clock_hz:     100000000
 
   tiles: "1x1"
 

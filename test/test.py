@@ -71,7 +71,7 @@ async def test_exhaustive_17bit_popcnt(dut):
 
     # Simulator-friendly approximation of 300 MHz:
     # 3334 ps = 3.334 ns ~= 299.94 MHz
-    clock = Clock(dut.clk, 3334, unit="ps")
+    clock = Clock(dut.clk, 10, unit="ns")
     cocotb.start_soon(clock.start())
 
     tested = 0
