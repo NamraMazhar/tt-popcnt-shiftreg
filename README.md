@@ -112,9 +112,13 @@ timing analysis.
 - `test/sky130_cell_models.v` - RTL functional models for the explicit SKY130 adders
 - `docs/info.md` - detailed project documentation
 
-## Tiny Tapeout
-
 This project targets the Tiny Tapeout SKY130 digital ASIC flow.
 
-For more information about Tiny Tapeout, see the official Tiny Tapeout
-documentation.
+## Authors
+
+Rao M. Ghayas Udin  
+Namra Mazhar
+
+## License
+
+Apache-2.0
